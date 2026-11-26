@@ -45,6 +45,9 @@ The implementation uses NumPy operations. The model weights are fixed; no learni
 ├── run.py                        # command-line encoder
 ├── check.py                      # staged numerical checks against course references
 ├── transformer_steps.py           # small illustrative Transformer calculation
+├── README.md                     # project documentation
+├── .gitignore                    # local data and generated file exclusions
+├── manifest.json                 # course checkpoint manifest
 ├── config.json                   # fixed model configuration
 ├── requirements.txt              # Python dependencies
 ├── weights/
@@ -53,10 +56,9 @@ The implementation uses NumPy operations. The model weights are fixed; no learni
 │   ├── images/                    # ten supplied test images
 │   ├── images.json               # image IDs and metadata
 │   └── manifest.json             # reference-data fingerprint metadata
-├── lecture-demos/                 # course classroom examples
-├── practice/                      # course practice material
-├── docs/                          # actual run and numerical-check screenshots
-├── COURSE_ASSIGNMENT_README.md    # original course-provided assignment README
+├── docs/
+│   ├── numerical_checks_pass.png # actual numerical-check screenshot
+│   └── run_output_10x512.png     # actual encoder run screenshot
 └── SOURCE-MANIFEST.json           # source/provenance manifest from the course package
 ```
 
@@ -69,6 +71,13 @@ The model checkpoint and numerical reference arrays are intentionally not commit
 - Pillow
 - `imageio` is included for the classroom image example; it is not needed by the main encoder path.
 - No GPU, PyTorch, OpenCLIP Python package or network access is needed at runtime once the course files are in place.
+
+Clone the repository and enter its root directory:
+
+```bash
+git clone https://github.com/XING12488/SZU-OpenCLIP-ViT-B32-NumPy.git
+cd SZU-OpenCLIP-ViT-B32-NumPy
+```
 
 Create and activate a virtual environment if desired, then install:
 
@@ -142,7 +151,30 @@ The staged checks cover:
 - `output`: final 512-dimensional image output
 - `batch`: reordered and duplicated batch inputs
 
-The supplied run record shows all eight checks passing. The maximum absolute error for the final output stage was `5.439e-07`; the run command also completed with `Saved (10, 512) to output_tokens.npz`. See the screenshots in `docs/`.
+The following results were recorded in a local Windows CMD run and reproduced in the reorganized project directory. All eight checks passed.
+
+| Stage | Output shape | Max absolute error | Mean absolute error | Result |
+|---|---|---:|---:|---|
+| assets | 152 visual tensors; 10 image/reference pairs | — | — | PASS |
+| preprocess | `(10, 3, 224, 224)` | 0 | 0 | PASS |
+| patches | `(2, 49, 3072)` | 0 | 0 | PASS |
+| tokens | `(2, 50, 768)` | 4.005e-05 | 1.289e-06 | PASS |
+| block0 | `(2, 50, 768)` | 7.063e-06 | 3.250e-07 | PASS |
+| last_tokens | `(2, 50, 768)` | 4.768e-05 | 2.696e-06 | PASS |
+| output | `(10, 512)` | 5.439e-07 | 8.311e-08 | PASS |
+| batch | `(3, 512)` | 4.619e-07 | 7.632e-08 | PASS |
+
+The checks use `abs(actual - reference) <= atol + rtol * abs(reference)`, with `rtol=2e-4`, preprocessing `atol=2e-6`, intermediate token/patch `atol=2e-4`, and output/batch `atol=2e-5`. Reference arrays are used only for verification, never as encoder inputs.
+
+The final output error is small relative to the absolute tolerance, and the batch check confirms numerical agreement for reordered and duplicated inputs. These checks establish agreement on the supplied cases, not performance on every possible input.
+
+**Numerical checks:**
+
+![Numerical validation](docs/numerical_checks_pass.png)
+
+**Encoder run:**
+
+![Encoder output](docs/run_output_10x512.png)
 
 These are numerical-equivalence checks against the course's independent FP32 references, not image-compression metrics such as PSNR, SSIM or compression ratio.
 
@@ -161,11 +193,11 @@ This project reproduces the image encoder forward calculation for the supplied f
 
 ## 10. Credits and assistance
 
-The assignment scaffold, checkpoint, test images, reference outputs, helper functions, runtime utilities, classroom examples and course documents are course-provided materials. The assessed implementation work is in `image_encoder.py`; the original course README is retained as `COURSE_ASSIGNMENT_README.md`, and `SOURCE-MANIFEST.json` records package provenance.
+The assignment scaffold, checkpoint, test images, reference outputs, helper functions, runtime utilities, classroom examples and course documents are course-provided materials. The assessed implementation work is in `image_encoder.py` and covers the six tasks listed in Section 1. `SOURCE-MANIFEST.json` records the original course package provenance. Classroom examples, practice materials and the original assignment instructions are not included in this repository; they remain available through the original course distribution.
 
-Generative AI assistance was used to help organize documentation and the report workflow. Any statement about personal implementation, debugging or contributions should be reviewed and edited by the student so that it accurately reflects the work actually performed.
+Generative AI (ChatGPT) was used to review the completed code, interpret the numerical checks, organize the repository and README, and assist with report preparation and Git troubleshooting. The recorded numerical results were produced by local execution of the project.
 
 ## 11. References
 
-- Course-provided Project 1 assignment and lecture materials (see `COURSE_ASSIGNMENT_README.md`, `PPT-CODE-MAP.txt` and `lecture-demos/`).
+- SZU Python Project 1: original assignment attachment and lecture materials, distributed through the course platform / instructor.
 - OpenCLIP ViT-B/32 model architecture and the course-supplied fixed visual checkpoint.
